@@ -1798,7 +1798,8 @@ def cmd_info(args):
         print()
         print("Data Tables:")
         print(f"  {'Schema':<28}  {'Codes':<16}  {'Callstack':<10}  Description")
-        print(f"  {'\u2500'*80}")
+        _sep = '\u2500' * 80
+        print(f"  {_sep}")
         for t in tables:
             codes_str = t['codes'][:16] if t['codes'] else ''
             cs = t['callstack'] or ''
