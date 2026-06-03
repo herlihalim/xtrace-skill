@@ -20,6 +20,7 @@ import argparse
 import sys
 import os
 import subprocess
+import time
 import re
 import math
 import textwrap
@@ -478,7 +479,17 @@ class TraceParser:
             cmd.append('--toc')
         elif xpath:
             cmd.extend(['--xpath', xpath])
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        # xctrace (Xcode 26) intermittently crashes with SIGSEGV mid-export. The crash
+        # is non-deterministic, so retry a bounded number of times with a short backoff
+        # before giving up. -11 is the signal on this Python; 139 covers shell-style codes.
+        max_attempts = 12
+        result = None
+        for attempt in range(max_attempts):
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+            if result.returncode not in (-11, 139):
+                break
+            if attempt + 1 < max_attempts:
+                time.sleep(0.2)
         if result.returncode != 0:
             # Check if it's a permissions issue on the trace files
             stderr = result.stderr.strip()
